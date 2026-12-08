@@ -159,7 +159,6 @@
   .search-box input:focus{border-color:var(--orange)}
   .search-box .icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--gray)}
   .cat-chips{display:block;overflow:visible;padding:0}
-  .cat-chips.wrap{flex-wrap:wrap;overflow:visible;padding-bottom:6px}
   .chip-row{display:flex;gap:7px;flex-wrap:wrap;padding:4px 2px 8px}
   .chip-row.cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .chip-row.cats::-webkit-scrollbar{display:none}
@@ -415,6 +414,7 @@
     #testArea .opts{max-width:620px}
     .quiz-word{font-size:40px}
     /* 词库页：两列 */
+    .alpha-bar{flex-wrap:wrap;overflow:visible;gap:6px}
     #bookList{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start}
     .book-item{margin-bottom:0}
     #bookList > .btn{grid-column:1/-1}
@@ -823,7 +823,6 @@ function scheduleWord(id, grade){
   state.rep[k] = rep;
   state.interval[k] = ivl;
   state.review[k] = addDays(todayStr, ivl);
-  if(grade !== 'again' && !state.days[todayStr]) state.sessionDone++;
   save();
 }
 // 兼容旧调用
@@ -989,6 +988,8 @@ function answerLearnOpt(i){
   }
   haptic(ok ? 10 : 30);
   if(task.dir === 'cn2en'){
+    // 每个词走完两轮就算今天学过，答错也算（只是下次复习更早）
+    if(!state.days[todayStr]) state.sessionDone++;
     const firstWrong = _roundWrong[id];
     scheduleWord(id, ok ? (firstWrong ? 'hard' : 'good') : 'again');
   } else if(!ok){
@@ -1465,7 +1466,7 @@ function renderHome(){
     </div>
     <div class="card" style="padding:16px">
       <div style="font-size:13px;color:var(--gray);margin-bottom:10px;font-weight:600">${ic('book')} 选择词书</div>
-      <div class="cat-chips wrap">${bookChipsHTML()}</div>
+      <div class="chip-row">${bookChipsHTML()}</div>
       <div style="font-size:12px;color:var(--gray);margin-top:10px">当前：${ic(CURRENT.icon)} ${CURRENT.name} · ${CURRENT.desc}</div>
     </div>
     <div class="mini-stat">
@@ -1587,7 +1588,8 @@ function setBook(id){
   CURRENT = b;
   state.book = id; save();
   session = []; sIdx = 0; learnAnswered = false; learnCorrectIdx = -1; _roundWrong = {};
-  quiz = null; vtQuiz = null; catFilter = '全部'; bookShown = 60;
+  quiz = null; vtQuiz = null; catFilter = '全部'; bookShown = 60; letterFilter = ''; bookQuery = '';
+  const sb = document.getElementById('bookSearch'); if(sb) sb.value = '';
   session = buildSession();
   updateToday();
   const cur = document.querySelector('.nav-item.active');
