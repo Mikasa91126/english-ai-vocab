@@ -368,6 +368,10 @@
   .dict-cite{font-size:10.5px;color:var(--gray);margin-left:7px;padding:1px 6px;border-radius:6px;background:var(--bg-2);white-space:nowrap}
   .sim-link{color:var(--orange-dark);cursor:pointer;border-bottom:1px dashed var(--orange)}
   .sim-link:hover{color:var(--orange)}
+  .rel-item{display:inline-block;margin:3px 14px 3px 0;line-height:1.55;vertical-align:top}
+  .rel-item b{font-weight:600;color:var(--ink)}
+  .rel-pos{color:var(--gray);font-size:11px;margin-left:3px}
+  .rel-cn{color:var(--gray);margin-left:6px;font-size:12.5px}
   /* ===== 英式 / 美式发音按钮 ===== */
   .acc-btns{display:inline-flex;gap:5px;margin-left:9px;vertical-align:middle}
   .acc-btn{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--gray);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1;padding:0;transition:all .2s var(--ease-out)}
@@ -403,7 +407,7 @@
     .nav-item.active::before{display:none}
     .nav-item.active .ni{transform:none}
     main{grid-column:2;grid-row:1/3;overflow-y:auto;padding:34px 44px 60px;max-width:none}
-    .view{max-width:900px;margin:0 auto}
+    .view{max-width:1080px;margin:0 auto}
     .section-title{font-size:20px;margin:0 2px 18px}
     /* 首页：宽屏网格 */
     #homeArea{display:grid;grid-template-columns:1.25fr .75fr;gap:16px;align-items:start}
@@ -419,12 +423,21 @@
     .hero-ring span{font-size:17px}
     /* 学习页：居中单卡，字号更大 */
     #view-learn.active{display:flex;flex-direction:column;justify-content:center;min-height:calc(100vh - 96px)}
-    #view-learn .section-title{max-width:640px;margin-left:auto;margin-right:auto;width:100%}
-    .session-bar{max-width:640px;margin:0 auto 7px}
-    .sb-text{max-width:640px;margin:0 auto 18px}
-    .learn-wrap{max-width:640px;margin:0 auto;padding:34px 30px}
-    #view-learn .btn-row{max-width:640px;margin:8px auto 0!important}
-    #view-learn .kbd-hint{max-width:640px;margin:14px auto 0}
+    #view-learn .section-title{max-width:720px;margin-left:auto;margin-right:auto;width:100%}
+    .session-bar{max-width:720px;margin:0 auto 7px}
+    .sb-text{max-width:720px;margin:0 auto 18px}
+    .learn-wrap{max-width:720px;margin:0 auto;padding:34px 32px}
+    #view-learn .btn-row{max-width:720px;margin:8px auto 0!important}
+    #view-learn .kbd-hint{max-width:720px;margin:14px auto 0}
+    #view-learn .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    #view-learn .learn-opt{padding:20px 16px;text-align:center}
+    /* 词条页：左侧词头，右侧信息表 */
+    .learn-wrap.detail-card{max-width:1080px;display:grid;grid-template-columns:340px minmax(0,1fr);
+      gap:0 46px;align-items:start;text-align:left;padding:36px 38px}
+    .detail-head{text-align:center;position:sticky;top:10px}
+    .detail-card .dict-table{grid-column:2;margin-top:0;border-top:none;border-left:1px solid var(--line);padding-left:40px}
+    .detail-card .dict-row:first-child{padding-top:0}
+    .detail-card .detail-en{max-width:none}
     .word-big{font-size:58px}
     /* 测试页 */
     .mode-grid{grid-template-columns:repeat(3,1fr);gap:14px}
@@ -461,7 +474,7 @@
   }
   @media (min-width: 1280px){
     main{padding:40px 56px 64px}
-    .view{max-width:980px}
+    .view{max-width:1220px}
     #homeArea{grid-template-columns:1.35fr .65fr}
   }
 </style>
@@ -1042,6 +1055,14 @@ function showLearnDetail(id, mode){
 function dictRow(label, body){
   return `<div class="dict-row"><span class="dict-label">${label}</span><div class="dict-body">${body}</div></div>`;
 }
+function relList(list){
+  return list.map(x => {
+    const name = typeof x === 'string' ? x : (x.w || '');
+    const cn = (x && x.cn) ? `<span class="rel-cn">${escapeHtml(x.cn)}</span>` : '';
+    const pos = (x && x.pos) ? `<span class="rel-pos">${escapeHtml(x.pos)}</span>` : '';
+    return `<span class="rel-item"><b>${escapeHtml(name)}</b>${pos}${cn}</span>`;
+  }).join('');
+}
 function renderLearnDetail(id, mode){
   const w = getWords()[id];
   const area = document.getElementById('learnArea');
@@ -1052,17 +1073,19 @@ function renderLearnDetail(id, mode){
       (w.excn ? `<div class="dict-excn">${escapeHtml(w.excn)}</div>` : '')));
   }
   if(w.forms) rows.push(dictRow('词形', escapeHtml(w.forms)));
-  if(w.deriv && w.deriv.length) rows.push(dictRow('派生', w.deriv.map(x=>escapeHtml(x)).join(' · ')));
-  if(w.syn && w.syn.length) rows.push(dictRow('近义', w.syn.map(x=>escapeHtml(x)).join(' · ')));
-  if(w.ant && w.ant.length) rows.push(dictRow('反义', w.ant.map(x=>escapeHtml(x)).join(' · ')));
+  if(w.deriv && w.deriv.length) rows.push(dictRow('派生', relList(w.deriv)));
+  if(w.syn && w.syn.length) rows.push(dictRow('近义', relList(w.syn)));
+  if(w.ant && w.ant.length) rows.push(dictRow('反义', relList(w.ant)));
   if(w.similar && w.similar.length){
     const seg = w.similar.map(x => {
       const name = typeof x === 'string' ? x : x.w;
+      const cn = (x && x.cn) ? `<span class="rel-cn">${escapeHtml(x.cn)}</span>` : '';
       const hit = getWords().findIndex(y => y.w.toLowerCase() === String(name).toLowerCase());
-      return hit >= 0
+      const label = hit >= 0
         ? `<span class="sim-link" onclick="showDetail(${hit})">${escapeHtml(name)}</span>`
-        : `<span>${escapeHtml(name)}</span>`;
-    }).join(' · ');
+        : `<b>${escapeHtml(name)}</b>`;
+      return `<span class="rel-item">${label}${cn}</span>`;
+    }).join('');
     rows.push(dictRow('形近', seg));
   }
   if(w.note) rows.push(dictRow('记忆', escapeHtml(w.note)));
@@ -1071,15 +1094,17 @@ function renderLearnDetail(id, mode){
     <div class="session-bar"><div class="sb-fill" style="width:${session.length ? (sIdx/session.length*100).toFixed(1) : 0}%"></div></div>
     <div class="sb-text">${sIdx+1} / ${session.length}</div>
     <div class="card learn-wrap detail-card">
-      <div class="word-meta" style="margin-bottom:16px">
-        <span class="tag gray">${escapeHtml(CURRENT.name)}</span>
-        <span class="tag"${mode === 'ok' ? '' : ' style="background:var(--red-light);color:var(--red-dark)"'}>${mode === 'ok' ? '答对了' : '看清了再答一次'}</span>
+      <div class="detail-head">
+        <div class="word-meta" style="margin-bottom:16px">
+          <span class="tag gray">${escapeHtml(CURRENT.name)}</span>
+          <span class="tag"${mode === 'ok' ? '' : ' style="background:var(--red-light);color:var(--red-dark)"'}>${mode === 'ok' ? '答对了' : '看清了再答一次'}</span>
+        </div>
+        <div class="detail-word" onclick="speak('${js(w.w)}','us')" title="点击朗读">${escapeHtml(w.w)}</div>
+        <div class="word-phon">${SETTINGS.showPhonetic && w.p ? w.p : ''}${accentBtns(w.w)}</div>
+        <div class="word-meta" style="margin-top:14px"><span class="tag">${escapeHtml(w.cat)}</span><span class="tag gray">${escapeHtml(w.pos || '')}</span></div>
+        <div class="detail-cn">${escapeHtml(w.cn)}</div>
+        ${w.en ? `<div class="detail-en">${escapeHtml(w.en)}</div>` : ''}
       </div>
-      <div class="detail-word" onclick="speak('${js(w.w)}','us')" title="点击朗读">${escapeHtml(w.w)}</div>
-      <div class="word-phon">${SETTINGS.showPhonetic && w.p ? w.p : ''}${accentBtns(w.w)}</div>
-      <div class="word-meta" style="margin-top:14px"><span class="tag">${escapeHtml(w.cat)}</span><span class="tag gray">${escapeHtml(w.pos || '')}</span></div>
-      <div class="detail-cn">${escapeHtml(w.cn)}</div>
-      ${w.en ? `<div class="detail-en">${escapeHtml(w.en)}</div>` : ''}
       ${rows.length ? `<div class="dict-table">${rows.join('')}</div>` : ''}
     </div>
     <div class="btn-row" style="margin-top:6px">
