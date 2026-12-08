@@ -350,6 +350,13 @@
   }
   /* 弹窗背景模糊 */
   .modal-mask{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+  /* ===== 单词详情页 ===== */
+  .detail-card{text-align:center;padding:30px 24px}
+  .detail-word{font-size:clamp(38px,9vw,54px);font-weight:800;letter-spacing:-1px;line-height:1.1;word-break:break-word;cursor:pointer;transition:transform .22s var(--ease-out)}
+  .detail-word:hover{transform:scale(1.02)}
+  .detail-cn{font-size:19px;font-weight:700;margin-top:18px;line-height:1.55}
+  .detail-en{margin-top:10px;font-size:13.5px;color:var(--gray);line-height:1.7;max-width:520px;margin-left:auto;margin-right:auto}
+  .detail-card .note{margin-top:18px}
   /* ===== 英式 / 美式发音按钮 ===== */
   .acc-btns{display:inline-flex;gap:5px;margin-left:9px;vertical-align:middle}
   .acc-btn{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--gray);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1;padding:0;transition:all .2s var(--ease-out)}
@@ -960,7 +967,6 @@ function renderLearn(){
       <div class="opts" style="margin-top:14px">
         ${opts.map((o,i)=>`<button class="opt learn-opt" onclick="answerLearnOpt(${i})">${escapeHtml(o)}</button>`).join('')}
       </div>
-      <div id="learnExplain"></div>
     </div>${HINT_KEYS}`;
   _lastWordIdx = sIdx;
   if(isNew && dir === 'en2cn' && SETTINGS.autoSpeak) setTimeout(()=>speak(w.w, 'us'), 320);
@@ -971,8 +977,8 @@ function answerLearnOpt(i){
   learnAnswered = true;
   const task = session[sIdx];
   const id = task.id;
-  const w = wordById(id);
   const ok = i === learnCorrectIdx;
+
   document.querySelectorAll('.learn-opt').forEach((b, k) => {
     b.classList.add('disabled');
     if(k === learnCorrectIdx) b.classList.add('correct');
@@ -993,28 +999,62 @@ function answerLearnOpt(i){
     }
   }
 
-  const ex = document.getElementById('learnExplain');
-  if(ex){
-    ex.innerHTML = `<div class="reveal" style="margin-top:18px">
-      <div class="def"><span class="cn">${escapeHtml(w.cn)}</span>${w.en ? `<span class="en">${escapeHtml(w.en)}</span>` : ''}</div>
-      ${w.note ? `<div class="note">${ic('bulb')}${escapeHtml(w.note)}</div>` : ''}
-      ${ok ? '' : `<button class="btn btn-primary" style="margin-top:16px" onclick="retryCurrent()">下一页 · 再答一次（选项已换位）</button>`}
-    </div>`;
+  if(!ok){
+    _roundWrong[id] = true;
+    if(learnRetry) addMistake(id);
   }
 
   if(ok){
     const wb = document.querySelector('.word-big');
     if(wb) wb.classList.add('cut');
-    setTimeout(()=>advance(), 1050);
+    if(learnRetry){
+      // 重做答对：直接下一题
+      setTimeout(()=>advance(), 520);
+    } else {
+      // 首次答对：进入单词详情页
+      setTimeout(()=>showLearnDetail(id, 'ok'), 300);
+    }
   } else {
-    _roundWrong[id] = true;
-    if(learnRetry) addMistake(id);
     learnRetry = true;
+    setTimeout(()=>showLearnDetail(id, 'retry'), 300);
   }
 }
 
-function retryCurrent(){
-  if(!session.length) return;
+let learnDetailOpen = false, learnDetailMode = 'ok';
+
+function showLearnDetail(id, mode){
+  learnDetailOpen = true;
+  learnDetailMode = mode;
+  renderLearnDetail(id, mode);
+}
+
+function renderLearnDetail(id, mode){
+  const w = getWords()[id];
+  const area = document.getElementById('learnArea');
+  area.innerHTML = `
+    <div class="session-bar"><div class="sb-fill" style="width:${session.length ? (sIdx/session.length*100).toFixed(1) : 0}%"></div></div>
+    <div class="sb-text">${sIdx+1} / ${session.length}</div>
+    <div class="card learn-wrap detail-card">
+      <div class="word-meta" style="margin-bottom:16px">
+        <span class="tag gray">${escapeHtml(CURRENT.name)}</span>
+        <span class="tag ${mode === 'ok' ? '' : 'gray'}"${mode === 'ok' ? '' : ' style="background:var(--red-light);color:var(--red-dark)"'}>${mode === 'ok' ? '答对了' : '看清了再答一次'}</span>
+      </div>
+      <div class="detail-word" onclick="speak('${js(w.w)}','us')" title="点击朗读">${escapeHtml(w.w)}</div>
+      <div class="word-phon">${SETTINGS.showPhonetic && w.p ? w.p : ''}${accentBtns(w.w)}</div>
+      <div class="word-meta" style="margin-top:16px"><span class="tag">${escapeHtml(w.cat)}</span><span class="tag gray">${escapeHtml(w.pos || '')}</span></div>
+      <div class="detail-cn">${escapeHtml(w.cn)}</div>
+      ${w.en ? `<div class="detail-en">${escapeHtml(w.en)}</div>` : ''}
+      ${w.note ? `<div class="note" style="text-align:left">${ic('bulb')}${escapeHtml(w.note)}</div>` : ''}
+    </div>
+    <div class="btn-row" style="margin-top:6px">
+      ${mode === 'ok'
+        ? `<button class="btn btn-primary" onclick="advance()">下一个</button>`
+        : `<button class="btn btn-primary" onclick="closeLearnDetail()">再答一次 · 选项已换位</button>`}
+    </div>`;
+}
+
+function closeLearnDetail(){
+  learnDetailOpen = false;
   renderLearn();
 }
 
@@ -1037,6 +1077,7 @@ function advance(){
   learnAnswered = false;
   learnCorrectIdx = -1;
   learnRetry = false;
+  learnDetailOpen = false;
   if(sIdx >= session.length){
     session = []; sIdx = 0; _roundWrong = {};
     state.lastDone = todayStr; state.days[todayStr] = true; save();
@@ -1631,8 +1672,12 @@ document.addEventListener('keydown', e=>{
   const v = active.id.replace('view-','');
 
   if(v === 'learn' && session.length){
-    if(learnAnswered && (e.key === ' ' || e.key === 'Enter')){
-      e.preventDefault(); retryCurrent(); return;
+    if(learnDetailOpen){
+      if(e.key === ' ' || e.key === 'Enter'){
+        e.preventDefault();
+        if(learnDetailMode === 'ok') advance(); else closeLearnDetail();
+      }
+      return;
     }
     if(/^[1-4]$/.test(e.key)){
       const opts = document.querySelectorAll('.learn-opt');
@@ -1651,7 +1696,7 @@ document.addEventListener('keydown', e=>{
   }
 });
 // 学习页按钮上提示可用键
-const HINT_KEYS = '<div class="kbd-hint"><kbd>1</kbd>–<kbd>4</kbd> 选答案 · 答错后 <kbd>空格</kbd> 重做</div>';
+const HINT_KEYS = '<div class="kbd-hint"><kbd>1</kbd>–<kbd>4</kbd> 选答案 · 详情页 <kbd>空格</kbd> 继续</div>';
 
 // ================= 启动 =================
 function init(){
