@@ -869,7 +869,7 @@ function buildSession(){
   return out;
 }
 
-let session = [], sIdx = 0, learnAnswered = false, learnCorrectIdx = -1, _lastWordIdx = -1, _roundWrong = {};
+let session = [], sIdx = 0, learnAnswered = false, learnCorrectIdx = -1, _lastWordIdx = -1, _roundWrong = {}, learnRetry = false;
 
 // 形近度：前缀重合 + 长度接近
 function stringSim(a, b){
@@ -979,28 +979,43 @@ function answerLearnOpt(i){
     if(k === i && !ok) b.classList.add('wrong');
     if(k !== i) b.classList.add('dim');
   });
+  haptic(ok ? 10 : 30);
+
+  // 只有第一次作答才写进调度，重做不再重复计分
+  if(!learnRetry){
+    if(task.dir === 'cn2en'){
+      if(!state.days[todayStr]) state.sessionDone++;
+      const wrongBefore = _roundWrong[id];
+      scheduleWord(id, ok ? (wrongBefore ? 'hard' : 'good') : 'again');
+    } else if(!ok){
+      _roundWrong[id] = true;
+      addMistake(id);
+    }
+  }
+
   const ex = document.getElementById('learnExplain');
   if(ex){
     ex.innerHTML = `<div class="reveal" style="margin-top:18px">
       <div class="def"><span class="cn">${escapeHtml(w.cn)}</span>${w.en ? `<span class="en">${escapeHtml(w.en)}</span>` : ''}</div>
       ${w.note ? `<div class="note">${ic('bulb')}${escapeHtml(w.note)}</div>` : ''}
+      ${ok ? '' : `<button class="btn btn-primary" style="margin-top:16px" onclick="retryCurrent()">下一页 · 再答一次（选项已换位）</button>`}
     </div>`;
   }
-  haptic(ok ? 10 : 30);
-  if(task.dir === 'cn2en'){
-    // 每个词走完两轮就算今天学过，答错也算（只是下次复习更早）
-    if(!state.days[todayStr]) state.sessionDone++;
-    const firstWrong = _roundWrong[id];
-    scheduleWord(id, ok ? (firstWrong ? 'hard' : 'good') : 'again');
-  } else if(!ok){
-    _roundWrong[id] = true;
-    addMistake(id);
-  }
+
   if(ok){
     const wb = document.querySelector('.word-big');
     if(wb) wb.classList.add('cut');
+    setTimeout(()=>advance(), 1050);
+  } else {
+    _roundWrong[id] = true;
+    if(learnRetry) addMistake(id);
+    learnRetry = true;
   }
-  setTimeout(()=>advance(), ok ? 1050 : 2100);
+}
+
+function retryCurrent(){
+  if(!session.length) return;
+  renderLearn();
 }
 
 function learnDetail(id){
@@ -1021,6 +1036,7 @@ function advance(){
   sIdx++;
   learnAnswered = false;
   learnCorrectIdx = -1;
+  learnRetry = false;
   if(sIdx >= session.length){
     session = []; sIdx = 0; _roundWrong = {};
     state.lastDone = todayStr; state.days[todayStr] = true; save();
@@ -1615,6 +1631,9 @@ document.addEventListener('keydown', e=>{
   const v = active.id.replace('view-','');
 
   if(v === 'learn' && session.length){
+    if(learnAnswered && (e.key === ' ' || e.key === 'Enter')){
+      e.preventDefault(); retryCurrent(); return;
+    }
     if(/^[1-4]$/.test(e.key)){
       const opts = document.querySelectorAll('.learn-opt');
       const i = +e.key - 1;
@@ -1632,7 +1651,7 @@ document.addEventListener('keydown', e=>{
   }
 });
 // 学习页按钮上提示可用键
-const HINT_KEYS = '<div class="kbd-hint"><kbd>1</kbd>–<kbd>4</kbd> 选答案 · 点单词或中文看释义</div>';
+const HINT_KEYS = '<div class="kbd-hint"><kbd>1</kbd>–<kbd>4</kbd> 选答案 · 答错后 <kbd>空格</kbd> 重做</div>';
 
 // ================= 启动 =================
 function init(){
