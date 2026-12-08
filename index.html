@@ -357,6 +357,17 @@
   .detail-cn{font-size:19px;font-weight:700;margin-top:18px;line-height:1.55}
   .detail-en{margin-top:10px;font-size:13.5px;color:var(--gray);line-height:1.7;max-width:520px;margin-left:auto;margin-right:auto}
   .detail-card .note{margin-top:18px}
+  /* 词典式信息表 */
+  .dict-table{margin-top:20px;border-top:1px solid var(--line)}
+  .dict-row{display:flex;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px;line-height:1.65}
+  .dict-row:last-child{border-bottom:none}
+  .dict-label{flex-shrink:0;width:32px;color:var(--gray);font-size:11.5px;font-weight:700;padding-top:3px;letter-spacing:.5px}
+  .dict-body{flex:1;min-width:0;color:var(--ink)}
+  .dict-ex{color:var(--ink)}
+  .dict-excn{color:var(--gray);margin-top:4px}
+  .dict-cite{font-size:10.5px;color:var(--gray);margin-left:7px;padding:1px 6px;border-radius:6px;background:var(--bg-2);white-space:nowrap}
+  .sim-link{color:var(--orange-dark);cursor:pointer;border-bottom:1px dashed var(--orange)}
+  .sim-link:hover{color:var(--orange)}
   /* ===== 英式 / 美式发音按钮 ===== */
   .acc-btns{display:inline-flex;gap:5px;margin-left:9px;vertical-align:middle}
   .acc-btn{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--gray);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1;padding:0;transition:all .2s var(--ease-out)}
@@ -1028,23 +1039,48 @@ function showLearnDetail(id, mode){
   renderLearnDetail(id, mode);
 }
 
+function dictRow(label, body){
+  return `<div class="dict-row"><span class="dict-label">${label}</span><div class="dict-body">${body}</div></div>`;
+}
 function renderLearnDetail(id, mode){
   const w = getWords()[id];
   const area = document.getElementById('learnArea');
+  const rows = [];
+  if(w.ex){
+    rows.push(dictRow('例句',
+      `<div class="dict-ex">${escapeHtml(w.ex)}${w.src ? `<span class="dict-cite">${escapeHtml(w.src)}</span>` : ''}</div>` +
+      (w.excn ? `<div class="dict-excn">${escapeHtml(w.excn)}</div>` : '')));
+  }
+  if(w.forms) rows.push(dictRow('词形', escapeHtml(w.forms)));
+  if(w.deriv && w.deriv.length) rows.push(dictRow('派生', w.deriv.map(x=>escapeHtml(x)).join(' · ')));
+  if(w.syn && w.syn.length) rows.push(dictRow('近义', w.syn.map(x=>escapeHtml(x)).join(' · ')));
+  if(w.ant && w.ant.length) rows.push(dictRow('反义', w.ant.map(x=>escapeHtml(x)).join(' · ')));
+  if(w.similar && w.similar.length){
+    const seg = w.similar.map(x => {
+      const name = typeof x === 'string' ? x : x.w;
+      const hit = getWords().findIndex(y => y.w.toLowerCase() === String(name).toLowerCase());
+      return hit >= 0
+        ? `<span class="sim-link" onclick="showDetail(${hit})">${escapeHtml(name)}</span>`
+        : `<span>${escapeHtml(name)}</span>`;
+    }).join(' · ');
+    rows.push(dictRow('形近', seg));
+  }
+  if(w.note) rows.push(dictRow('记忆', escapeHtml(w.note)));
+
   area.innerHTML = `
     <div class="session-bar"><div class="sb-fill" style="width:${session.length ? (sIdx/session.length*100).toFixed(1) : 0}%"></div></div>
     <div class="sb-text">${sIdx+1} / ${session.length}</div>
     <div class="card learn-wrap detail-card">
       <div class="word-meta" style="margin-bottom:16px">
         <span class="tag gray">${escapeHtml(CURRENT.name)}</span>
-        <span class="tag ${mode === 'ok' ? '' : 'gray'}"${mode === 'ok' ? '' : ' style="background:var(--red-light);color:var(--red-dark)"'}>${mode === 'ok' ? '答对了' : '看清了再答一次'}</span>
+        <span class="tag"${mode === 'ok' ? '' : ' style="background:var(--red-light);color:var(--red-dark)"'}>${mode === 'ok' ? '答对了' : '看清了再答一次'}</span>
       </div>
       <div class="detail-word" onclick="speak('${js(w.w)}','us')" title="点击朗读">${escapeHtml(w.w)}</div>
       <div class="word-phon">${SETTINGS.showPhonetic && w.p ? w.p : ''}${accentBtns(w.w)}</div>
-      <div class="word-meta" style="margin-top:16px"><span class="tag">${escapeHtml(w.cat)}</span><span class="tag gray">${escapeHtml(w.pos || '')}</span></div>
+      <div class="word-meta" style="margin-top:14px"><span class="tag">${escapeHtml(w.cat)}</span><span class="tag gray">${escapeHtml(w.pos || '')}</span></div>
       <div class="detail-cn">${escapeHtml(w.cn)}</div>
       ${w.en ? `<div class="detail-en">${escapeHtml(w.en)}</div>` : ''}
-      ${w.note ? `<div class="note" style="text-align:left">${ic('bulb')}${escapeHtml(w.note)}</div>` : ''}
+      ${rows.length ? `<div class="dict-table">${rows.join('')}</div>` : ''}
     </div>
     <div class="btn-row" style="margin-top:6px">
       ${mode === 'ok'
