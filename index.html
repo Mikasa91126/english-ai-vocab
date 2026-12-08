@@ -62,7 +62,7 @@
   .section-title small{font-size:12px;color:var(--gray);font-weight:400;margin-left:8px}
   /* ===== 卡片通用 ===== */
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-1);padding:20px;margin-bottom:12px}
-  .btn{border:none;cursor:pointer;font-size:15px;font-weight:700;border-radius:var(--r-md);padding:15px;width:100%;transition:transform .22s var(--ease-spring),box-shadow .32s ease,background-color .35s ease,color .3s ease,min-height .25s ease;font-family:inherit;letter-spacing:.2px}
+  .btn{border:none;cursor:pointer;font-size:15px;font-weight:700;border-radius:var(--r-md);padding:15px;width:100%;transition:transform .22s var(--ease-spring),box-shadow .32s ease,background-color .35s ease,color .3s ease,min-height .25s ease;font-family:inherit;letter-spacing:.2px;white-space:nowrap}
   .btn:active{transform:scale(.97)}
   .btn-primary{background:var(--orange);color:#fff;box-shadow:0 10px 24px -10px var(--orange-glow)}
   .btn-ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
@@ -158,8 +158,16 @@
   .search-box input{width:100%;padding:13px 16px 13px 42px;border:1.5px solid var(--line);border-radius:16px;font-size:14px;outline:none;background:var(--card)}
   .search-box input:focus{border-color:var(--orange)}
   .search-box .icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--gray)}
-  .cat-chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+  .cat-chips{display:block;overflow:visible;padding:0}
   .cat-chips.wrap{flex-wrap:wrap;overflow:visible;padding-bottom:6px}
+  .chip-row{display:flex;gap:7px;flex-wrap:wrap;padding:4px 2px 8px}
+  .chip-row.cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .chip-row.cats::-webkit-scrollbar{display:none}
+  .alpha-bar{display:flex;gap:5px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+  .alpha-bar::-webkit-scrollbar{display:none}
+  .alpha-btn{flex-shrink:0;min-width:31px;height:31px;padding:0 9px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--gray);font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .2s var(--ease-out)}
+  .alpha-btn:hover{border-color:var(--orange);color:var(--orange-dark)}
+  .alpha-btn.on{background:var(--orange);border-color:var(--orange);color:#fff}
   .cat-chips::-webkit-scrollbar{display:none}
   .chip{flex-shrink:0;padding:7px 14px;border-radius:16px;font-size:12.5px;border:1px solid var(--line);cursor:pointer;background:var(--card);color:var(--gray);transition:transform .2s var(--ease-out),border-color .22s ease,background-color .25s ease,color .22s ease}
   .chip.active{background:var(--orange-light);border-color:var(--orange);color:var(--orange-dark);font-weight:600}
@@ -343,6 +351,11 @@
   }
   /* 弹窗背景模糊 */
   .modal-mask{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+  /* ===== 英式 / 美式发音按钮 ===== */
+  .acc-btns{display:inline-flex;gap:5px;margin-left:9px;vertical-align:middle}
+  .acc-btn{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--gray);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1;padding:0;transition:all .2s var(--ease-out)}
+  .acc-btn:hover{border-color:var(--orange);color:var(--orange-dark);background:var(--orange-light)}
+  .acc-btn:active{transform:scale(.9)}
   /* 图标系统（简约线性风） */
   .ic{width:1.2em;height:1.2em;display:inline-block;vertical-align:-0.22em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
   .logo .icon .ic{width:21px;height:21px}
@@ -501,6 +514,7 @@
     <div class="section-title">词库<small id="bookCount"></small></div>
     <div class="search-box"><span class="icon"><svg class="ic"><use href="#i-search"/></svg></span><input id="bookSearch" placeholder="搜索单词或中文释义…"></div>
     <div class="cat-chips" id="catChips"></div>
+    <div class="alpha-bar" id="alphaBar"></div>
     <div id="bookList"></div>
   </section>
 
@@ -538,7 +552,7 @@
 const STORE_KEY = 'aivocab_v1';
 let state = load();
 function load(){
-  const d = { learned:{}, sessionDone:0, quiz:{ok:0,no:0}, days:{}, lastDone:null, lastActive:null, review:{}, interval:{}, vocabTest:null, book:'ai', mistakes:{} };
+  const d = { learned:{}, sessionDone:0, quiz:{ok:0,no:0}, days:{}, lastDone:null, lastActive:null, review:{}, interval:{}, ef:{}, rep:{}, vocabTest:null, book:'ai', mistakes:{} };
   try{ const s = JSON.parse(localStorage.getItem(STORE_KEY)); if(s) Object.assign(d,s); }catch(e){}
   return d;
 }
@@ -582,19 +596,23 @@ function loadVoices(){
     }catch(e){ resolve([]); }
   });
 }
-function pickVoice(voices){
-  const pref = ['en-US-AriaNeural','en-US-JennyNeural','en-US-GuyNeural','en-US-ChristopherNeural','en-GB-SoniaNeural','Google US English','Microsoft Aria Online (Natural)','Microsoft Jenny Online (Natural)','Microsoft Guy Online (Natural)','Samantha','Google UK English Female','en-US','en-GB','en'];
+function pickVoice(voices, acc){
+  const uk = acc === 'uk';
+  const pref = uk
+    ? ['en-GB-SoniaNeural','Microsoft Sonia Online (Natural)','Google UK English Female','Daniel','Kate','en-GB','en-GB-x-rp']
+    : ['en-US-AriaNeural','Microsoft Aria Online (Natural)','Google US English','Samantha','Alex','en-US','en-US-x-tpf'];
   for(const p of pref){ const v = voices.find(x => (x.name||'')===p || (x.lang||'')===p); if(v) return v; }
-  return voices.find(v => (v.lang||'').startsWith('en')) || null;
+  return voices.find(v => (v.lang||'').startsWith(uk ? 'en-GB' : 'en-US'))
+      || voices.find(v => (v.lang||'').startsWith('en')) || null;
 }
-function sysSpeak(text){
+function sysSpeak(text, acc){
   try{
     if(!('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
     loadVoices().then(voices=>{
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US';
-      const v = pickVoice(voices);
+      u.lang = acc === 'uk' ? 'en-GB' : 'en-US';
+      const v = pickVoice(voices, acc);
       if(v) u.voice = v;
       u.rate = SETTINGS.speechRate;
       speechSynthesis.speak(u);
@@ -618,7 +636,7 @@ function _playBlob(blob){
     return true;
   }catch(e){ return false; }
 }
-async function edgeSpeak(text, rate){
+async function edgeSpeak(text, rate, acc){
   try{
     const TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
     const tick = Math.floor(Date.now()/1000);
@@ -636,7 +654,9 @@ async function edgeSpeak(text, rate){
         const cfg = JSON.stringify({context:{synthesis:{audio:{metadataoptions:{sentenceBoundaryEnabled:'false',wordBoundaryEnabled:'false'},outputFormat:'audio-24khz-48kbitrate-mono-mp3'}}}});
         ws.send(new TextEncoder().encode(`X-Timestamp:${ts}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n` + cfg));
         const sp = Math.round((rate-1)*100);
-        const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'><voice name='en-US-AriaNeural'><prosody pitch='+0Hz' rate='+${sp}%' volume='+0%'>${escXml(text)}</prosody></voice></speak>`;
+        const voice = acc === 'uk' ? 'en-GB-SoniaNeural' : 'en-US-AriaNeural';
+        const lang = acc === 'uk' ? 'en-GB' : 'en-US';
+        const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${lang}'><voice name='${voice}'><prosody pitch='+0Hz' rate='+${sp}%' volume='+0%'>${escXml(text)}</prosody></voice></speak>`;
         ws.send(new TextEncoder().encode(`X-RequestId:${_uuid()}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${ts}\r\nPath:ssml\r\n\r\n` + ssml));
       };
       ws.onmessage = async (ev)=>{
@@ -661,34 +681,53 @@ async function edgeSpeak(text, rate){
     return ok;
   }catch(e){ return false; }
 }
-// ---- 在线发音引擎（百度/有道，任何浏览器都能出声）----
+// ---- 在线发音引擎（有道分英美，百度兜底）----
 let _audioEl = null;
-function audioSpeak(text){
+function audioSpeak(text, acc){
   const t = encodeURIComponent(String(text).replace(/'/g, ''));
-  _tryAudio([
-    `https://fanyi.baidu.com/gettts?lan=en&text=${t}&spd=3&source=web`,
-    `https://dict.youdao.com/dictvoice?audio=${t}&type=2`
-  ], 0, text);
+  const urls = acc === 'uk'
+    ? [`https://dict.youdao.com/dictvoice?audio=${t}&type=1`,
+       `https://fanyi.baidu.com/gettts?lan=en&text=${t}&spd=3&source=web`]
+    : [`https://fanyi.baidu.com/gettts?lan=en&text=${t}&spd=3&source=web`,
+       `https://dict.youdao.com/dictvoice?audio=${t}&type=2`];
+  _tryAudio(urls, 0, text, acc);
 }
-function _tryAudio(urls, i, text){
-  if(i >= urls.length){ sysSpeak(text); return; }
+function _tryAudio(urls, i, text, acc){
+  if(i >= urls.length){ sysSpeak(text, acc); return; }
+  let el;
   try{
     if(_audioEl){ try{ _audioEl.pause(); _audioEl.src=''; }catch(e){} }
-    _audioEl = new Audio(urls[i]);
-    _audioEl.onerror = ()=>{ _tryAudio(urls, i+1, text); };
-    const p = _audioEl.play();
-    if(p && p.then) p.catch(()=>{ _tryAudio(urls, i+1, text); });
-  }catch(e){ _tryAudio(urls, i+1, text); }
+    el = new Audio(urls[i]);
+    _audioEl = el;
+  }catch(e){ _tryAudio(urls, i+1, text, acc); return; }
+  // 只允许失败一次，避免 onerror 与 play().catch 同时触发导致重复朗读
+  let failed = false;
+  const next = ()=>{ if(failed) return; failed = true; _tryAudio(urls, i+1, text, acc); };
+  el.onerror = next;
+  try{
+    const p = el.play();
+    if(p && p.catch) p.catch(next);
+  }catch(e){ next(); }
 }
-function speak(text){
+// 同一个词 500ms 内只播一次，挡掉双击与定时器重叠
+let _speakLock = { text:'', acc:'', t:0 };
+function speak(text, accent){
+  const acc = accent === 'uk' ? 'uk' : 'us';
+  const now = Date.now();
+  if(_speakLock.text === text && _speakLock.acc === acc && now - _speakLock.t < 500) return;
+  _speakLock = { text, acc, t: now };
   const mode = SETTINGS.voiceMode || 'baidu';
   if(mode === 'natural'){
-    edgeSpeak(text, SETTINGS.speechRate).then(ok=>{ if(!ok) audioSpeak(text); });
+    edgeSpeak(text, SETTINGS.speechRate, acc).then(ok=>{ if(!ok) audioSpeak(text, acc); });
   } else if(mode === 'system'){
-    sysSpeak(text);
+    sysSpeak(text, acc);
   } else {
-    audioSpeak(text);
+    audioSpeak(text, acc);
   }
+}
+function accentBtns(word){
+  const s = js(word);
+  return `<span class="acc-btns"><button class="acc-btn" onclick="speak('${s}','uk')" title="英式发音">英</button><button class="acc-btn" onclick="speak('${s}','us')" title="美式发音">美</button></span>`;
 }
 // ================= 交互反馈 =================
 function haptic(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
@@ -745,40 +784,132 @@ function mistakeIds(){
     .map(k => +k.slice(CURRENT.id.length + 1))
     .filter(i => Number.isInteger(i) && i >= 0 && i < getWords().length);
 }
-// 艾宾浩斯记忆曲线：认识 → 间隔 1,2,4,8… 天递推；不认识 → 次日复习
-function markWord(id, status){
+// ===== 间隔重复：SM-2 变体 =====
+// 每个词维护 easiness factor（EF，1.3–2.8）与连续答对次数 rep
+// 认识：1 天 → 6 天 → 上次间隔 × EF 递推，上限 180 天
+// 模糊：间隔 ×1.2，EF 略降
+// 不认识：间隔归 1 天，EF 明显下降
+const EF_MIN = 1.3, EF_MAX = 2.8, EF_INIT = 2.5, IVL_MAX = 180;
+function scheduleWord(id, grade){
   const k = key(id);
-  state.learned[k] = status;
-  const t = todayStr;
-  if(status === 'known'){
-    const cur = state.interval[k] || 0;
-    const next = Math.min(cur ? cur*2 : 1, 15);
-    state.interval[k] = next;
-    state.review[k] = addDays(t, next);
-    if(!state.days[t]) state.sessionDone++;
-  } else {
-    state.interval[k] = 1;
-    state.review[k] = addDays(t, 1);
+  let ef = state.ef && state.ef[k] ? state.ef[k] : EF_INIT;
+  let rep = (state.rep && state.rep[k]) || 0;
+  let ivl = state.interval[k] || 0;
+
+  if(grade === 'again'){
+    rep = 0;
+    ivl = 1;
+    ef = Math.max(EF_MIN, ef - 0.2);
+    state.learned[k] = 'unknown';
     addMistake(id);
+  } else if(grade === 'hard'){
+    ef = Math.max(EF_MIN, ef - 0.15);
+    ivl = rep === 0 ? 1 : Math.max(2, Math.round(ivl * 1.2));
+    rep = rep + 1;
+    state.learned[k] = 'known';
+  } else {
+    ef = Math.min(EF_MAX, ef + 0.05);
+    if(rep === 0) ivl = 1;
+    else if(rep === 1) ivl = 6;
+    else ivl = Math.round(ivl * ef);
+    rep = rep + 1;
+    state.learned[k] = 'known';
   }
+  ivl = Math.min(ivl, IVL_MAX);
+
+  if(!state.ef) state.ef = {};
+  if(!state.rep) state.rep = {};
+  state.ef[k] = Math.round(ef * 100) / 100;
+  state.rep[k] = rep;
+  state.interval[k] = ivl;
+  state.review[k] = addDays(todayStr, ivl);
+  if(grade !== 'again' && !state.days[todayStr]) state.sessionDone++;
   save();
+}
+// 兼容旧调用
+function markWord(id, status){ scheduleWord(id, status === 'known' ? 'good' : 'again'); }
+function wordStage(id){
+  const k = key(id);
+  const rep = (state.rep && state.rep[k]) || 0;
+  const ef = (state.ef && state.ef[k]) || EF_INIT;
+  const ivl = state.interval[k] || 0;
+  return { rep, ef, ivl, next: state.review[k] || null };
 }
 const knownCount = ()=>getWords().map((_,i)=>i).filter(i=>state.learned[key(i)]==='known').length;
 const learnedCount = ()=>getWords().map((_,i)=>i).filter(i=>state.learned.hasOwnProperty(key(i))).length;
 const dueCount = ()=>getWords().map((_,i)=>i).filter(i=>state.learned[key(i)] && state.review[key(i)] && state.review[key(i)] <= todayStr).length;
 const freshCount = ()=>getWords().map((_,i)=>i).filter(i=>!state.learned.hasOwnProperty(key(i))).length;
+function dueForecast(days){
+  const out = [];
+  for(let d = 0; d < days; d++){
+    const date = addDays(todayStr, d);
+    let n = 0;
+    for(let i = 0; i < getWords().length; i++){
+      if(state.review[key(i)] === date) n++;
+    }
+    out.push({ date, n });
+  }
+  return out;
+}
 
 function shuffle(a){ const r=[...a]; for(let i=r.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [r[i],r[j]]=[r[j],r[i]]; } return r; }
 
-// ================= 学习模式 =================
+// ================= 学习模式（每个词两轮：英→中、中→英） =================
 function buildSession(){
   const due = getWords().map((_,i)=>i).filter(i=>state.learned[key(i)] && state.review[key(i)] && state.review[key(i)] <= todayStr);
   const goal = SETTINGS.dailyGoal;
   const freshPick = shuffle(getWords().map((_,i)=>i).filter(i=>!state.learned.hasOwnProperty(key(i)))).slice(0, Math.max(0, goal - due.length));
-  return [...due, ...freshPick];
+  const ids = [...due, ...freshPick];
+  // 交错排列：每个词的「中→英」放在它出现后隔 1-2 个位置
+  const out = [];
+  for(let i = 0; i < ids.length; i++){
+    out.push({ id: ids[i], dir: 'en2cn' });
+    if(i >= 1) out.push({ id: ids[i-1], dir: 'cn2en' });
+  }
+  if(ids.length) out.push({ id: ids[ids.length-1], dir: 'cn2en' });
+  return out;
 }
 
-let session = [], sIdx = 0, sRevealed = false, _lastWordIdx = -1;
+let session = [], sIdx = 0, learnAnswered = false, learnCorrectIdx = -1, _lastWordIdx = -1, _roundWrong = {};
+
+// 形近度：前缀重合 + 长度接近
+function stringSim(a, b){
+  a = String(a).toLowerCase(); b = String(b).toLowerCase();
+  let p = 0;
+  while(p < a.length && p < b.length && a[p] === b[p]) p++;
+  const lenDiff = Math.abs(a.length - b.length);
+  return (p / Math.max(a.length, b.length, 1)) * 0.65 + (1 - Math.min(lenDiff, 5) / 5) * 0.35;
+}
+function makeLearnOptions(id, dir){
+  const pool = getWords();
+  const w = pool[id];
+  const correct = dir === 'en2cn' ? w.cn.split('；')[0] : w.w;
+  const scored = [];
+  for(let i = 0; i < pool.length; i++){
+    if(i === id) continue;
+    const x = pool[i];
+    const val = dir === 'en2cn' ? (x.cn.split('；')[0] || '') : (x.w || '');
+    if(!val || val === correct) continue;
+    let s = 0;
+    if((x.pos || '').slice(0,2) === (w.pos || '').slice(0,2)) s += 1.2;
+    if(x.cat === w.cat) s += 0.6;
+    s += stringSim(w.w, x.w) * 2.4;
+    scored.push({ val, s });
+  }
+  scored.sort((a,b)=>b.s-a.s);
+  const seen = new Set([correct]);
+  const picks = [];
+  for(const c of scored){
+    if(seen.has(c.val)) continue;
+    seen.add(c.val);
+    picks.push(c.val);
+    if(picks.length === 3) break;
+  }
+  while(picks.length < 3) picks.push('—');
+  const opts = shuffle([correct, ...picks]);
+  return { opts, correctIdx: opts.indexOf(correct) };
+}
+
 function renderLearn(){
   const area = document.getElementById('learnArea');
   const sub = document.getElementById('learnSub');
@@ -799,68 +930,98 @@ function renderLearn(){
       </div>`;
     return;
   }
-  const id = session[sIdx];
+
+  const task = session[sIdx];
+  const id = task.id;
   const w = wordById(id);
-  const st = wordStatus(id);
+  const stg = wordStage(id);
+  const isNew = sIdx !== _lastWordIdx;
+  const dir = task.dir;
+  const { opts, correctIdx } = makeLearnOptions(id, dir);
+  learnCorrectIdx = correctIdx;
+  learnAnswered = false;
+
+  const head = dir === 'en2cn'
+    ? `<div class="word-big" onclick="learnDetail(${id})" title="点击查看释义">${escapeHtml(w.w)}</div>
+       <div class="word-phon">${SETTINGS.showPhonetic && w.p ? w.p : ''}${accentBtns(w.w)}</div>`
+    : `<div class="quiz-cn" onclick="learnDetail(${id})" title="点击查看释义">${escapeHtml(w.cn.split('；')[0])}</div>
+       <div class="quiz-hint" style="margin-top:8px">${escapeHtml(w.pos || '')}</div>`;
+
   area.innerHTML = `
-    <div class="session-bar"><div class="sb-fill" style="width:${session.length ? ((sIdx/session.length)*100).toFixed(1) : 0}%"></div></div>
+    <div class="session-bar"><div class="sb-fill" style="width:${((sIdx)/session.length*100).toFixed(1)}%"></div></div>
     <div class="sb-text">${sIdx+1} / ${session.length}</div>
-    <div class="card learn-wrap ${sIdx !== _lastWordIdx ? 'word-enter' : ''}">
-      <div class="word-meta" style="margin-bottom:10px"><span class="tag gray">${escapeHtml(CURRENT.name)}</span></div>
-      <div class="word-big">${escapeHtml(w.w)}</div>
-      ${SETTINGS.showPhonetic && w.p ? `<div class="word-phon">${w.p} <button class="speak" onclick="speak('${js(w.w)}')">${ic('sound')}</button></div>` : ''}
-      <div class="word-meta" style="margin-top:12px"><span class="tag">${escapeHtml(w.cat)}</span><span class="tag gray">${w.pos}</span></div>
-      <div style="margin-top:22px" class="answer-prompt">${sRevealed ? '这个词你认识吗？' : '先自己回想这个词的意思'}</div>
-      ${sRevealed ? renderReveal(w, st) : ''}
-    </div>
-    <div class="btn-row" style="margin-top:6px">
-      <button class="btn btn-green" onclick="answerLearn(true)">${ic('check')}认识</button>
-      <button class="btn btn-ghost" onclick="answerLearn(false)">${ic('x')}不认识</button>
+    <div class="card learn-wrap ${isNew ? 'word-enter' : ''}">
+      <div class="word-meta" style="margin-bottom:14px">
+        <span class="tag gray">${escapeHtml(CURRENT.name)}</span>
+        <span class="tag gray">${dir === 'en2cn' ? '英 → 中' : '中 → 英'}</span>
+        <span class="tag gray">${stg.rep ? '第 ' + stg.rep + ' 次复习' : '新词'}</span>
+      </div>
+      <div style="text-align:center">${head}</div>
+      <div class="quiz-hint" style="margin-top:16px">${dir === 'en2cn' ? '选出正确的中文释义' : '选出对应的英文单词'}</div>
+      <div class="opts" style="margin-top:14px">
+        ${opts.map((o,i)=>`<button class="opt learn-opt" onclick="answerLearnOpt(${i})">${escapeHtml(o)}</button>`).join('')}
+      </div>
+      <div id="learnExplain"></div>
     </div>${HINT_KEYS}`;
-    _lastWordIdx = sIdx;
-    if(!sRevealed && SETTINGS.autoSpeak) setTimeout(()=>speak(w.w), 300);
+  _lastWordIdx = sIdx;
+  if(isNew && dir === 'en2cn' && SETTINGS.autoSpeak) setTimeout(()=>speak(w.w, 'us'), 320);
 }
-function renderReveal(w, st){
-  const stateTag = st==='known' ? '<span class="tag" style="background:var(--green-light);color:var(--green)">已掌握</span>' : (st==='unknown' ? '<span class="tag" style="background:var(--red-light);color:var(--red)">待复习</span>' : '');
-  const relChips = (w.rel && w.rel.length) ? w.rel.map(r=>`<span onclick="openRelated('${js(r)}')">${escapeHtml(r)}</span>`).join('') : '';
-  let enBlock = '';
-  if(SETTINGS.showEnDef && w.en){
-    enBlock = `<span class="en">${w.pos || ''} ${escapeHtml(w.en)}</span>`;
-    if(w.ex) enBlock += `<div class="ex">“${escapeHtml(w.ex)}”<span class="cn">${escapeHtml(w.excn||'')}</span></div>`;
+
+function answerLearnOpt(i){
+  if(learnAnswered) return;
+  learnAnswered = true;
+  const task = session[sIdx];
+  const id = task.id;
+  const w = wordById(id);
+  const ok = i === learnCorrectIdx;
+  document.querySelectorAll('.learn-opt').forEach((b, k) => {
+    b.classList.add('disabled');
+    if(k === learnCorrectIdx) b.classList.add('correct');
+    if(k === i && !ok) b.classList.add('wrong');
+    if(k !== i) b.classList.add('dim');
+  });
+  const ex = document.getElementById('learnExplain');
+  if(ex){
+    ex.innerHTML = `<div class="reveal" style="margin-top:18px">
+      <div class="def"><span class="cn">${escapeHtml(w.cn)}</span>${w.en ? `<span class="en">${escapeHtml(w.en)}</span>` : ''}</div>
+      ${w.note ? `<div class="note">${ic('bulb')}${escapeHtml(w.note)}</div>` : ''}
+    </div>`;
   }
-  return `<div class="reveal">
-    <div class="def"><span class="cn">${escapeHtml(w.cn)}</span>${enBlock}</div>
-    ${w.note ? `<div class="note">${ic('bulb')}${escapeHtml(w.note)}</div>` : ''}
-    ${relChips ? `<div class="rel">相关词：${relChips}</div>` : ''}
-    <div style="margin-top:12px">${stateTag}</div>
-  </div>`;
-}
-function answerLearn(known){
-  const id = session[sIdx];
-  if(!sRevealed){ sRevealed = true; renderLearn(); return; }
-  markWord(id, known ? 'known' : 'unknown');
-  if(known){
-    haptic(12);
-    const wrap = document.querySelector('.learn-wrap');
-    const wb = wrap && wrap.querySelector('.word-big');
+  haptic(ok ? 10 : 30);
+  if(task.dir === 'cn2en'){
+    const firstWrong = _roundWrong[id];
+    scheduleWord(id, ok ? (firstWrong ? 'hard' : 'good') : 'again');
+  } else if(!ok){
+    _roundWrong[id] = true;
+    addMistake(id);
+  }
+  if(ok){
+    const wb = document.querySelector('.word-big');
     if(wb) wb.classList.add('cut');
-    if(wrap){
-      const ov = document.createElement('div'); ov.className = 'zhan-overlay';
-      ov.innerHTML = '<div class="slash anim"></div><div class="slash"></div><div class="slash"></div>';
-      wrap.appendChild(ov);
-      setTimeout(()=>{ ov.querySelectorAll('.slash').forEach(s=>s.classList.add('anim')); }, 10);
-      setTimeout(()=>ov.remove(), 700);
-    }
-    setTimeout(()=>advance(), 480);
-  } else {
-    haptic(28);
-    advance();
   }
+  setTimeout(()=>advance(), ok ? 1050 : 2100);
 }
+
+function learnDetail(id){
+  const w = getWords()[id];
+  document.getElementById('modalBody').innerHTML = `
+    <div class="m-head">
+      <div style="font-size:20px;font-weight:800">${escapeHtml(w.w)}${w.p ? ` <span style="font-size:13px;color:var(--gray);font-weight:400">${w.p}</span>` : ''}</div>
+      <button class="close" onclick="closeModal()">✕</button>
+    </div>
+    <div style="margin:-4px 0 12px">${accentBtns(w.w)}</div>
+    <div class="word-meta" style="margin-bottom:12px"><span class="tag">${escapeHtml(w.cat)}</span><span class="tag gray">${w.pos || ''}</span></div>
+    <div class="def"><span class="cn">${escapeHtml(w.cn)}</span>${w.en ? `<span class="en">${escapeHtml(w.en)}</span>` : ''}</div>
+    ${w.note ? `<div class="note">${ic('bulb')}${escapeHtml(w.note)}</div>` : ''}`;
+  document.getElementById('modalMask').classList.add('show');
+}
+
 function advance(){
-  sRevealed = false; sIdx++;
+  sIdx++;
+  learnAnswered = false;
+  learnCorrectIdx = -1;
   if(sIdx >= session.length){
-    session = []; sIdx = 0;
+    session = []; sIdx = 0; _roundWrong = {};
     state.lastDone = todayStr; state.days[todayStr] = true; save();
     toast('本组完成！');
   }
@@ -1130,14 +1291,16 @@ function startMistakeTest(){
 }
 
 // ================= 词库 =================
-let catFilter = '全部', bookQuery = '';
+let catFilter = '全部', bookQuery = '', letterFilter = '';
 let bookShown = 60;
 function renderBook(reset){
   if(reset) bookShown = 60;
   const list = document.getElementById('bookList');
   const cats = ['全部', ...new Set(getWords().map(w=>w.cat))];
-  document.getElementById('catChips').innerHTML = bookChipsHTML() + cats.map(c=>
-    `<span class="chip ${c===catFilter?'active':''}" onclick="setCat('${c}')">${escapeHtml(c)}</span>`).join('');
+  document.getElementById('catChips').innerHTML =
+    `<div class="chip-row">${bookChipsHTML()}</div>` +
+    `<div class="chip-row cats">${cats.map(c=>
+      `<span class="chip ${c===catFilter?'active':''}" onclick="setCat('${js(c)}')">${escapeHtml(c)}</span>`).join('')}</div>`;
   document.getElementById('bookCount').textContent = `${getWords().length} 词 · 已学 ${learnedCount()}`;
   let items = getWords().map((w,i)=>({w,i}));
   if(catFilter!=='全部') items = items.filter(x=>getWords()[x.i].cat===catFilter);
@@ -1145,6 +1308,13 @@ function renderBook(reset){
     const q = bookQuery.toLowerCase();
     items = items.filter(x=>getWords()[x.i].w.toLowerCase().includes(q) || getWords()[x.i].cn.includes(q));
   }
+  // 字母索引：只列出当前结果里出现过的首字母
+  const letters = [...new Set(items.map(x => (getWords()[x.i].w[0] || '').toUpperCase()).filter(c => /[A-Z]/.test(c)))].sort();
+  if(letterFilter && !letters.includes(letterFilter)) letterFilter = '';
+  document.getElementById('alphaBar').innerHTML =
+    `<button class="alpha-btn ${letterFilter===''?'on':''}" onclick="setLetter('')">全部</button>` +
+    letters.map(l=>`<button class="alpha-btn ${letterFilter===l?'on':''}" onclick="setLetter('${l}')">${l}</button>`).join('');
+  if(letterFilter) items = items.filter(x => (getWords()[x.i].w[0] || '').toUpperCase() === letterFilter);
   if(!items.length){ list.innerHTML = `<div class="empty">没有匹配的单词</div>`; return; }
   const shown = items.slice(0, bookShown);
   list.innerHTML = shown.map(({w,i},k)=>{
@@ -1159,6 +1329,7 @@ function renderBook(reset){
 }
 function loadMoreBook(){ bookShown += 120; renderBook(); }
 function setCat(c){ catFilter=c; renderBook(true); }
+function setLetter(l){ letterFilter = l; renderBook(true); }
 document.getElementById('bookSearch').addEventListener('input', e=>{ bookQuery=e.target.value; renderBook(true); });
 
 function showDetail(i){
@@ -1203,6 +1374,8 @@ function renderStats(){
   const due = dueCount();
   const vt = state.vocabTest;
   const doneToday = !!state.days[todayStr];
+  const fc = dueForecast(7);
+  const fmax = Math.max(1, ...fc.map(x => x.n));
   area.innerHTML = `
     <div class="card" style="text-align:center">
       <div class="ring" style="--p:${pct}"><div class="rv">${pct}%</div><div class="rl">总掌握度</div></div>
@@ -1220,6 +1393,17 @@ function renderStats(){
       <div><div style="font-weight:700">${ic('target')} 词汇量快测</div>
       <div style="font-size:12px;color:var(--gray);margin-top:3px">${vt?`上次：掌握 ${vt.pct}%（${vt.date}）`:'还没有测试记录'}</div></div>
       <button class="btn btn-primary" style="width:auto;padding:11px 16px;flex-shrink:0" onclick="startVocabFromStats()">${vt?'重测':'开始'}</button>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:14px">${ic('calendar')} 未来 7 天复习量</div>
+      <div style="display:flex;align-items:flex-end;gap:8px;height:92px">
+        ${fc.map((f,fi)=>`<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center">
+          <div style="font-size:11px;color:var(--orange-dark);font-weight:700;margin-bottom:4px">${f.n || ''}</div>
+          <div style="height:${Math.max(5, Math.round(f.n / fmax * 56))}px;background:${f.n ? 'var(--orange)' : 'rgba(43,39,48,.1)'};border-radius:5px 5px 0 0;transition:height .45s var(--ease-out)"></div>
+          <div style="font-size:10px;color:var(--gray);margin-top:6px;white-space:nowrap">${fi === 0 ? '今天' : f.date.slice(5).replace('-', '/')}</div>
+        </div>`).join('')}
+      </div>
+      <div style="font-size:11.5px;color:var(--gray);margin-top:12px;line-height:1.6">按 SM-2 算法，认识一次间隔 1 天，再认识 6 天，之后按熟练度系数逐次拉长（最长 180 天）。</div>
     </div>
     <div class="card">
       <div style="font-weight:700;margin-bottom:10px">${ic('calendar')} 近 7 天记录</div>
@@ -1310,7 +1494,7 @@ function renderSettings(){
         <div style="display:flex;align-items:center;gap:10px">
           <input type="range" min="0.5" max="1.5" step="0.05" value="${SETTINGS.speechRate}" oninput="setRate(this.value)">
           <span class="set-val">${Number(SETTINGS.speechRate).toFixed(2)}</span></div></div>
-      <div class="set-row"><div><div class="sl">语音引擎</div><div class="sd">在线=百度/有道发音，任何浏览器都能出声；系统=手机自带；自然=神经网络语音</div></div>
+      <div class="set-row"><div><div class="sl">语音引擎</div><div class="sd">在线=有道/百度发音，分英美音；系统=手机自带；自然=神经网络语音</div></div>
         <div class="seg">
           <button class="${SETTINGS.voiceMode==='baidu'?'on':''}" onclick="setOpt('voiceMode','baidu')">在线</button>
           <button class="${SETTINGS.voiceMode==='system'?'on':''}" onclick="setOpt('voiceMode','system')">系统</button>
@@ -1402,7 +1586,7 @@ function setBook(id){
   const b = BOOKS.find(x=>x.id===id); if(!b || b===CURRENT) return;
   CURRENT = b;
   state.book = id; save();
-  session = []; sIdx = 0; sRevealed = false;
+  session = []; sIdx = 0; learnAnswered = false; learnCorrectIdx = -1; _roundWrong = {};
   quiz = null; vtQuiz = null; catFilter = '全部'; bookShown = 60;
   session = buildSession();
   updateToday();
@@ -1429,14 +1613,11 @@ document.addEventListener('keydown', e=>{
   const v = active.id.replace('view-','');
 
   if(v === 'learn' && session.length){
-    if(e.key === ' ' || e.key === 'Enter'){
-      e.preventDefault();
-      if(!sRevealed){ sRevealed = true; renderLearn(); }
-      return;
+    if(/^[1-4]$/.test(e.key)){
+      const opts = document.querySelectorAll('.learn-opt');
+      const i = +e.key - 1;
+      if(opts[i] && !learnAnswered){ e.preventDefault(); answerLearnOpt(i); }
     }
-    if(!sRevealed) return;
-    if(e.key === '1' || e.key === 'ArrowLeft'){ e.preventDefault(); answerLearn(true); }
-    else if(e.key === '2' || e.key === 'ArrowRight'){ e.preventDefault(); answerLearn(false); }
     return;
   }
 
@@ -1449,14 +1630,14 @@ document.addEventListener('keydown', e=>{
   }
 });
 // 学习页按钮上提示可用键
-const HINT_KEYS = '<div class="kbd-hint"><kbd>空格</kbd> 翻卡 · <kbd>1</kbd> 认识 · <kbd>2</kbd> 不认识</div>';
+const HINT_KEYS = '<div class="kbd-hint"><kbd>1</kbd>–<kbd>4</kbd> 选答案 · 点单词或中文看释义</div>';
 
 // ================= 启动 =================
 function init(){
   CURRENT = BOOKS.find(b=>b.id === (state.book || 'ai')) || BOOKS[0];
   if(state.lastActive !== todayStr){ state.sessionDone = 0; state.lastActive = todayStr; }
   save();
-  session = buildSession(); sIdx = 0; sRevealed = false;
+  session = buildSession(); sIdx = 0; learnAnswered = false; learnCorrectIdx = -1; _roundWrong = {};
   applySettings();
   updateToday();
   goView('home');
