@@ -358,6 +358,81 @@
   .status .ic{width:14px;height:14px;vertical-align:-0.18em;margin-right:2px}
   .set-row .ic{width:16px;height:16px;vertical-align:-0.2em;margin-right:2px}
   .search-box .icon .ic{width:17px;height:17px}
+  /* ===== 桌面版布局（≥920px）===== */
+  @media (min-width: 920px){
+    html,body{height:100%;overflow:hidden}
+    body{max-width:none;display:grid;grid-template-columns:252px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:var(--bg);align-items:stretch}
+    header{position:static;grid-column:1;grid-row:1;flex-direction:column;align-items:stretch;gap:14px;padding:26px 22px 18px;background:var(--card);border-right:1px solid var(--line);border-bottom:1px solid var(--line);z-index:auto}
+    .logo .title{font-size:18px}
+    .daily-badge{width:100%;justify-content:center;padding:9px 12px}
+    nav{position:static;grid-column:1;grid-row:2;width:auto;max-width:none;margin:0;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:3px;padding:14px 14px 24px;background:var(--card);border-right:1px solid var(--line);border-top:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:auto}
+    .nav-item{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:11px;font-size:14.5px;font-weight:500;color:var(--gray);transition:background-color .2s ease,color .2s ease,transform .2s var(--ease-out)}
+    .nav-item .ni{font-size:20px;margin:0;line-height:1;display:flex}
+    .nav-item:hover{background:var(--bg-2);color:var(--ink)}
+    .nav-item.active{background:var(--orange-light);color:var(--orange-dark);font-weight:700}
+    .nav-item.active::before{display:none}
+    .nav-item.active .ni{transform:none}
+    main{grid-column:2;grid-row:1/3;overflow-y:auto;padding:34px 44px 60px;max-width:none}
+    .view{max-width:900px;margin:0 auto}
+    .section-title{font-size:20px;margin:0 2px 18px}
+    /* 首页：宽屏网格 */
+    #homeArea{display:grid;grid-template-columns:1.25fr .75fr;gap:16px;align-items:start}
+    #homeArea > .home-hero{grid-column:1/2;margin-bottom:0;padding:26px}
+    #homeArea > .home-continue{grid-column:2/3;grid-row:1;flex-direction:column;margin:0;gap:10px}
+    #homeArea > .home-continue .btn{padding:17px}
+    #homeArea > .card{grid-column:1/-1;margin-bottom:0}
+    #homeArea > .mini-stat{grid-column:1/-1;margin:0;gap:14px}
+    #homeArea > .home-grid{grid-column:1/-1;margin:0;grid-template-columns:repeat(4,1fr);gap:14px}
+    .home-hero .big{font-size:28px}
+    .hero-ring{width:92px;height:92px}
+    .hero-ring svg{width:92px;height:92px}
+    .hero-ring span{font-size:17px}
+    /* 学习页：居中单卡，字号更大 */
+    #view-learn.active{display:flex;flex-direction:column;justify-content:center;min-height:calc(100vh - 96px)}
+    #view-learn .section-title{max-width:640px;margin-left:auto;margin-right:auto;width:100%}
+    .session-bar{max-width:640px;margin:0 auto 7px}
+    .sb-text{max-width:640px;margin:0 auto 18px}
+    .learn-wrap{max-width:640px;margin:0 auto;padding:34px 30px}
+    #view-learn .btn-row{max-width:640px;margin:8px auto 0!important}
+    #view-learn .kbd-hint{max-width:640px;margin:14px auto 0}
+    .word-big{font-size:58px}
+    /* 测试页 */
+    .mode-grid{grid-template-columns:repeat(3,1fr);gap:14px}
+    #testArea > .card,#testArea .opts,#testArea .quiz-q{max-width:720px;margin-left:auto;margin-right:auto}
+    #testArea .opts{max-width:620px}
+    .quiz-word{font-size:40px}
+    /* 词库页：两列 */
+    #bookList{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start}
+    .book-item{margin-bottom:0}
+    #bookList > .btn{grid-column:1/-1}
+    #bookList > .empty{grid-column:1/-1}
+    .search-box{max-width:520px}
+    /* 统计页 */
+    .stat-grid{grid-template-columns:repeat(4,1fr);gap:14px}
+    .ring{width:180px;height:180px}
+    .ring .rv{font-size:42px}
+    #statsArea{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+    #statsArea > .card:first-child{grid-column:1/-1}
+    #statsArea > .stat-grid{grid-column:1/-1}
+    #statsArea > .card{margin-bottom:0}
+    /* 设置页：两栏 */
+    #settingsArea{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+    #settingsArea > .set-group{margin-bottom:0}
+    #settingsArea > .set-group:nth-child(1),#settingsArea > .set-group:nth-child(4){grid-column:1/-1}
+    #settingsArea > div:last-child{grid-column:1/-1}
+    /* 弹窗：居中卡片 */
+    .modal-mask{align-items:center;padding:24px}
+    .modal{max-width:560px;border-radius:20px;max-height:78vh;animation:slideUp .42s var(--ease-out)}
+    /* 卡片留白更舒展 */
+    .card{padding:24px;margin-bottom:14px}
+    .home-cell{padding:22px 16px}
+    .book-item{padding:15px 17px}
+  }
+  @media (min-width: 1280px){
+    main{padding:40px 56px 64px}
+    .view{max-width:980px}
+    #homeArea{grid-template-columns:1.35fr .65fr}
+  }
 </style>
 </head>
 <body>
