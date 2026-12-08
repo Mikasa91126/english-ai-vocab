@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI 英语词汇 · 英语学习</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232563eb'/%3E%3Ccircle cx='16' cy='16' r='10.6' fill='none' stroke='white' stroke-width='1.3' opacity='.55'/%3E%3Cpath d='M16 5.4c.83 6.6 4.44 10.21 11.04 11.04-6.6.83-10.21 4.44-11.04 11.04-.83-6.6-4.44-10.21-11.04-11.04 6.6-.83 10.21-4.44 11.04-11.04z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
     --orange:#ff6b35; --orange-dark:#e8551f; --orange-2:#ff9466; --orange-light:#fff3ec;
@@ -45,7 +46,8 @@
   /* ===== 顶部栏 ===== */
   header{padding:18px 20px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
   .logo{display:flex;align-items:center;gap:10px}
-  .logo .icon{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--orange),var(--orange-2));display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;box-shadow:0 4px 12px var(--orange-shadow)}
+  .logo .icon{width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,var(--orange),var(--orange-dark));display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;box-shadow:0 8px 18px -8px var(--orange-glow),inset 0 1px 0 rgba(255,255,255,.28);position:relative}
+  .logo .icon::after{content:"";position:absolute;inset:0;border-radius:13px;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent 55%);pointer-events:none}
   .logo .title{font-size:17px;font-weight:700;white-space:nowrap}
   .logo .sub{font-size:11px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .logo > div:last-child{min-width:0}
@@ -367,6 +369,7 @@
   <symbol id="i-library" viewBox="0 0 24 24"><path d="M6 4h5v16H6z"/><path d="M13 5h5v14h-5z"/><path d="M4 6v12M19 6v12"/></symbol>
   <symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M8 20v-7M12 20V7M16 20v-4"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></symbol>
+  <symbol id="i-app" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4" stroke-width="1.05" opacity=".5"/><path d="M12 4.1c.62 4.95 3.33 7.66 8.28 8.28-4.95.62-7.66 3.33-8.28 8.28-.62-4.95-3.33-7.66-8.28-8.28 4.95-.62 7.66-3.33 8.28-8.28z" stroke="none" fill="currentColor"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7z"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
@@ -391,7 +394,7 @@
 <div id="bgBlobs" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
 <header>
   <div class="logo">
-    <div class="icon"><svg class="ic"><use href="#i-spark"/></svg></div>
+    <div class="icon"><svg class="ic"><use href="#i-app"/></svg></div>
     <div>
       <div class="title">AI 英语词汇</div>
       <div class="sub">和 AI 对话 · 学地道英语</div>
